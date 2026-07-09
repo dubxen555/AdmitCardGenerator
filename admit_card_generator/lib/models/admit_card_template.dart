@@ -12,6 +12,7 @@ class AdmitCardTemplate {
   bool showPhoto;
   bool showDob;
   bool showParentName;
+  int templateType;
 
   AdmitCardTemplate({
     this.schoolName = '',
@@ -27,7 +28,17 @@ class AdmitCardTemplate {
     this.showPhoto = true,
     this.showDob = true,
     this.showParentName = true,
+    this.templateType = 0,
   });
+
+  String get templateName {
+    switch (templateType) {
+      case 0: return 'Classic';
+      case 1: return 'Modern';
+      case 2: return 'Minimal';
+      default: return 'Classic';
+    }
+  }
 
   Map<String, dynamic> toMap() {
     return {
@@ -44,6 +55,7 @@ class AdmitCardTemplate {
       'showPhoto': showPhoto,
       'showDob': showDob,
       'showParentName': showParentName,
+      'templateType': templateType,
     };
   }
 
@@ -65,6 +77,7 @@ class AdmitCardTemplate {
       showPhoto: map['showPhoto'] as bool? ?? true,
       showDob: map['showDob'] as bool? ?? true,
       showParentName: map['showParentName'] as bool? ?? true,
+      templateType: map['templateType'] as int? ?? 0,
     );
   }
 
@@ -83,6 +96,7 @@ class AdmitCardTemplate {
       showPhoto: showPhoto,
       showDob: showDob,
       showParentName: showParentName,
+      templateType: templateType,
     );
   }
 }

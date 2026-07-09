@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
+
+import '../models/student.dart';
 import '../providers/student_provider.dart';
 import '../providers/template_provider.dart';
-import '../models/student.dart';
 import '../services/print_service.dart';
+import '../utils/app_routes.dart';
 import '../widgets/admit_card_widget.dart';
-import 'package:printing/printing.dart';
+import '../widgets/app_shell.dart';
 
 class PreviewScreen extends StatefulWidget {
-  const PreviewScreen({super.key});
+  const PreviewScreen({super.key, this.embedded = false});
+
+  final bool embedded;
 
   @override
   State<PreviewScreen> createState() => _PreviewScreenState();
@@ -28,74 +33,114 @@ class _PreviewScreenState extends State<PreviewScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Preview Admit Card'),
-        backgroundColor: Colors.teal,
-        foregroundColor: Colors.white,
-        actions: [
-          if (_selectedStudent != null)
-            IconButton(
-              icon: const Icon(Icons.print),
-              tooltip: 'Print',
-              onPressed: () async {
-                final tp = context.read<TemplateProvider>();
-                await _printService.printSingle(tp.template, _selectedStudent!);
-              },
-            ),
-          if (_selectedStudent != null)
-            IconButton(
-              icon: const Icon(Icons.picture_as_pdf),
-              tooltip: 'Export PDF',
-              onPressed: () async {
-                final tp = context.read<TemplateProvider>();
-                final pdfData = await _printService.generateAdmitCardPdf(tp.template, _selectedStudent!);
-                await Printing.sharePdf(
-                  bytes: pdfData,
-                  filename: 'admit_card_${_selectedStudent!.rollNumber}.pdf',
-                );
-              },
-            ),
-        ],
-      ),
-      body: Consumer2<StudentProvider, TemplateProvider>(
-        builder: (context, sp, tp, _) {
-          if (sp.students.isEmpty) {
-            return const Center(
-              child: Text('No students available. Add students first.', style: TextStyle(color: Colors.grey)),
-            );
-          }
-
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child:                 DropdownButtonFormField<Student>(
-                  decoration: const InputDecoration(
-                    labelText: 'Select Student',
-                    border: OutlineInputBorder(),
+    return Consumer2<StudentProvider, TemplateProvider>(
+      builder: (context, studentProvider, templateProvider, _) {
+        final Widget content = studentProvider.students.isEmpty
+            ? const AppPanel(
+                title: 'No students available',
+                subtitle: 'Add or import at least one student record to preview a generated admit card.',
+                child: Center(
+                  child: Text(
+                    'The preview area becomes available once student data exists.',
+                    style: TextStyle(color: Color(0xFF62748A)),
                   ),
-                  initialValue: _selectedStudent,
-                  items: sp.students.map((s) {
-                    return DropdownMenuItem(value: s, child: Text('${s.name} (${s.rollNumber})'));
-                  }).toList(),
-                  onChanged: (v) => setState(() => _selectedStudent = v),
                 ),
-              ),
-              if (_selectedStudent != null)
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(16),
-                    child: AdmitCardWidget(
-                      template: tp.template,
-                      student: _selectedStudent!,
+              )
+            : Column(
+                children: [
+                  AppPanel(
+                    title: 'Preview Selection',
+                    subtitle: 'Choose a student and inspect how the current template renders in real output.',
+                    child: Column(
+                      children: [
+                        DropdownButtonFormField<Student>(
+                          initialValue: _selectedStudent,
+                          decoration: const InputDecoration(
+                            labelText: 'Select Student',
+                          ),
+                          items: studentProvider.students
+                              .map(
+                                (student) => DropdownMenuItem<Student>(
+                                  value: student,
+                                  child: Text('${student.name} (${student.rollNumber})'),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (value) => setState(() => _selectedStudent = value),
+                        ),
+                        const SizedBox(height: 14),
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 12,
+                          children: [
+                            OutlinedButton.icon(
+                              onPressed: _selectedStudent == null
+                                  ? null
+                                  : () async {
+                                      await _printService.printSingle(
+                                        templateProvider.template,
+                                        _selectedStudent!,
+                                      );
+                                    },
+                              icon: const Icon(Icons.print_outlined),
+                              label: const Text('Print'),
+                            ),
+                            ElevatedButton.icon(
+                              onPressed: _selectedStudent == null
+                                  ? null
+                                  : () async {
+                                      final pdfData = await _printService.generateAdmitCardPdf(
+                                        templateProvider.template,
+                                        _selectedStudent!,
+                                      );
+                                      await Printing.sharePdf(
+                                        bytes: pdfData,
+                                        filename: 'admit_card_${_selectedStudent!.rollNumber}.pdf',
+                                      );
+                                    },
+                              icon: const Icon(Icons.picture_as_pdf_outlined),
+                              label: const Text('Export PDF'),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-                ),
-            ],
-          );
-        },
-      ),
+                  const SizedBox(height: 16),
+                  Expanded(
+                    child: AppPanel(
+                      title: 'Live Card Canvas',
+                      subtitle: 'The preview pane now scrolls safely on smaller laptops instead of overflowing.',
+                      child: _selectedStudent == null
+                          ? const Center(
+                              child: Text(
+                                'Select a student to render the admit card.',
+                                style: TextStyle(color: Color(0xFF62748A)),
+                              ),
+                            )
+                          : SingleChildScrollView(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: AdmitCardWidget(
+                                template: templateProvider.template,
+                                student: _selectedStudent!,
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
+              );
+
+        if (widget.embedded) {
+          return content;
+        }
+
+        return AppShell(
+          currentRoute: AppRoutes.preview,
+          title: 'Admit Card Preview',
+          subtitle: 'Inspect a live student card before sending output to the printer or exporting a PDF.',
+          body: content,
+        );
+      },
     );
   }
 }

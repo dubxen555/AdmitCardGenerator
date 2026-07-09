@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'dart:convert';
 import '../models/admit_card_template.dart';
+import '../services/database_service.dart';
 
 class TemplateProvider extends ChangeNotifier {
+  final DatabaseService _db = DatabaseService();
   AdmitCardTemplate _template = AdmitCardTemplate();
   bool _isLoading = false;
 
@@ -13,18 +13,16 @@ class TemplateProvider extends ChangeNotifier {
   Future<void> loadTemplate() async {
     _isLoading = true;
     notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    final data = prefs.getString('admit_card_template');
-    if (data != null) {
-      _template = AdmitCardTemplate.fromMap(jsonDecode(data) as Map<String, dynamic>);
+    final saved = await _db.getTemplate();
+    if (saved != null) {
+      _template = saved;
     }
     _isLoading = false;
     notifyListeners();
   }
 
   Future<void> saveTemplate() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('admit_card_template', jsonEncode(_template.toMap()));
+    await _db.saveTemplate(_template);
     notifyListeners();
   }
 
@@ -79,20 +77,24 @@ class TemplateProvider extends ChangeNotifier {
   }
 
   void addSubject() {
-    _template.subjects.add(SubjectEntry());
+    _template.subjects = [..._template.subjects, SubjectEntry()];
     notifyListeners();
   }
 
   void updateSubject(int index, SubjectEntry subject) {
     if (index < _template.subjects.length) {
-      _template.subjects[index] = subject;
+      final list = [..._template.subjects];
+      list[index] = subject;
+      _template.subjects = list;
       notifyListeners();
     }
   }
 
   void removeSubject(int index) {
     if (index < _template.subjects.length) {
-      _template.subjects.removeAt(index);
+      final list = [..._template.subjects];
+      list.removeAt(index);
+      _template.subjects = list;
       notifyListeners();
     }
   }
@@ -109,6 +111,11 @@ class TemplateProvider extends ChangeNotifier {
 
   void toggleShowParentName(bool value) {
     _template.showParentName = value;
+    notifyListeners();
+  }
+
+  void updateTemplateType(int type) {
+    _template.templateType = type;
     notifyListeners();
   }
 }
