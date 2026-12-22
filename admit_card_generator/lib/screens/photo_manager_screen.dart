@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../models/student.dart';
 import '../providers/student_provider.dart';
 import '../providers/template_provider.dart';
+import '../services/file_service.dart';
 import '../utils/app_routes.dart';
 import '../widgets/app_shell.dart';
 
@@ -317,7 +318,19 @@ Future<void> _pickAndSaveLogo(
   if (!context.mounted) return;
   if (file == null) return;
 
-  templateProvider.setLogoPath(file.path);
+  final savedPath = await FileService.saveImagePermanently(
+    file.path,
+    subfolder: 'logo',
+    fileName: 'school_logo${file.path.contains('.') ? '.${file.path.split('.').last}' : '.png'}',
+  );
+
+  final oldPath = templateProvider.template.logoPath;
+  if (oldPath != null && oldPath != savedPath) {
+    await FileService.deleteImage(oldPath);
+  }
+
+  templateProvider.setLogoPath(savedPath);
+  if (!context.mounted) return;
   await _persistLogo(
     context,
     templateProvider,
@@ -464,9 +477,18 @@ class _StudentPhotoTile extends StatelessWidget {
               final picker = ImagePicker();
               final file = await picker.pickImage(source: ImageSource.gallery);
               if (file != null && context.mounted) {
-                await context.read<StudentProvider>().updateStudent(
-                  student.copyWith(photoPath: file.path),
+                final savedPath = await FileService.saveImagePermanently(
+                  file.path,
+                  subfolder: 'photos',
                 );
+                if (student.photoPath != null && student.photoPath != savedPath) {
+                  await FileService.deleteImage(student.photoPath!);
+                }
+                if (context.mounted) {
+                  await context.read<StudentProvider>().updateStudent(
+                    student.copyWith(photoPath: savedPath),
+                  );
+                }
               }
             },
             icon: const Icon(Icons.camera_alt_outlined),

@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../models/student.dart';
+import '../services/file_service.dart';
 import '../utils/constants.dart';
 
 class StudentForm extends StatefulWidget {
@@ -66,7 +67,14 @@ class StudentFormState extends State<StudentForm> {
     final picker = ImagePicker();
     final file = await picker.pickImage(source: ImageSource.gallery);
     if (file != null) {
-      setState(() => _photoPath = file.path);
+      final savedPath = await FileService.saveImagePermanently(
+        file.path,
+        subfolder: 'photos',
+      );
+      if (_photoPath != null && _photoPath != savedPath) {
+        await FileService.deleteImage(_photoPath!);
+      }
+      setState(() => _photoPath = savedPath);
     }
   }
 
@@ -200,7 +208,12 @@ class StudentFormState extends State<StudentForm> {
               if (hasPhoto) ...[
                 const SizedBox(height: 6),
                 GestureDetector(
-                  onTap: () => setState(() => _photoPath = null),
+                  onTap: () {
+                    if (_photoPath != null) {
+                      FileService.deleteImage(_photoPath!);
+                    }
+                    setState(() => _photoPath = null);
+                  },
                   child: const Text(
                     'Remove photo',
                     style: TextStyle(

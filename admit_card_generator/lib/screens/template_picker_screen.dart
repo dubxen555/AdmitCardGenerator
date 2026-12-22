@@ -79,12 +79,23 @@ class TemplatePickerScreen extends StatelessWidget {
                         ),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(24),
-                          child: SingleChildScrollView(
-                            padding: const EdgeInsets.all(12),
-                            child: templateOption.buildPreview(
-                              templateProvider.template,
-                              sampleStudent,
-                            ),
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              return SingleChildScrollView(
+                                padding: const EdgeInsets.all(12),
+                                child: Center(
+                                  child: ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      maxWidth: constraints.maxWidth,
+                                    ),
+                                    child: templateOption.buildPreview(
+                                      templateProvider.template,
+                                      sampleStudent,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
                           ),
                         ),
                       ),

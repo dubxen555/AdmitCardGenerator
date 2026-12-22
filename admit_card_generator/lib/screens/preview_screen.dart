@@ -118,12 +118,23 @@ class _PreviewScreenState extends State<PreviewScreen> {
                                 style: TextStyle(color: Color(0xFF62748A)),
                               ),
                             )
-                          : SingleChildScrollView(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: AdmitCardWidget(
-                                template: templateProvider.template,
-                                student: _selectedStudent!,
-                              ),
+                          : LayoutBuilder(
+                              builder: (context, constraints) {
+                                return SingleChildScrollView(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: Center(
+                                    child: ConstrainedBox(
+                                      constraints: BoxConstraints(
+                                        maxWidth: constraints.maxWidth,
+                                      ),
+                                      child: AdmitCardWidget(
+                                        template: templateProvider.template,
+                                        student: _selectedStudent!,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
                             ),
                     ),
                   ),
